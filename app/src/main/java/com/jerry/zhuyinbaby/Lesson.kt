@@ -62,7 +62,7 @@ import kotlin.math.max
 @Composable
 fun LessonScreen(app: App, steps: List<Step>, onHome: () -> Unit, onDone: () -> Unit) {
     var i by remember(steps) { mutableIntStateOf(0) }
-    val next = { if (i < steps.lastIndex) i++ else onDone() }
+    val next: () -> Unit = { if (i < steps.lastIndex) i += 1 else onDone() }
     DisposableEffect(steps) { onDispose { app.sound.hush() } }
     Column(Modifier.fillMaxSize().background(C.Paper).safe()) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
