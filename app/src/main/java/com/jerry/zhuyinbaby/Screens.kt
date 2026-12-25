@@ -89,9 +89,7 @@ fun HomeScreen(app: App, onDaily: () -> Unit, onGame: () -> Unit, onAll: () -> U
             // 橫拿：柴柴坐在前面那座山丘後面
             if (maxWidth > maxHeight) {
                 val dog = min(maxWidth * 0.44f, maxHeight * 0.68f)
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-                    Dog(app, dog, Modifier.padding(start = maxWidth * 0.05f, bottom = maxHeight * (1f - 0.588f - HILL_GAP) - maxHeight * 0.075f))
-                }
+                Dog(app, dog, Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.05f, bottom = maxHeight * (1f - 0.588f - HILL_GAP) - maxHeight * 0.075f))
             }
         },
     ) {
@@ -110,8 +108,9 @@ fun HomeScreen(app: App, onDaily: () -> Unit, onGame: () -> Unit, onAll: () -> U
             Dog(app, dog, Modifier.align(Alignment.BottomCenter).padding(bottom = menuH - dog * 0.075f))
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot)) { menu(w, big, small) }
         }
+        val title = if (min(maxWidth, maxHeight) > 560.dp) 56.dp else 36.dp
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().safe().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Glyph("柴柴ㄅㄆㄇ", if (min(maxWidth, maxHeight) > 560.dp) 56.dp else 36.dp)
+            Glyph("柴柴ㄅㄆㄇ", title)
             Spacer(Modifier.weight(1f))
             HoldButton(R.drawable.ic_gear, "家長設定", onHeld = onParent)
         }
