@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ZhuyinBaby" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_cream</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <color name="bg_cream">#F6ECD2</color>
+</resources>

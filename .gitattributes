@@ -1,0 +1,8 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+*.jar binary
+*.keystore binary
+*.ogg binary
+*.webp binary
+*.ttf binary
+*.png binary
