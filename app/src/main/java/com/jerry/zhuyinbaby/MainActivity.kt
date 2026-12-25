@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         val store = Store(applicationContext)
         app = App(store, Sound(applicationContext, store))
-        setContent { MaterialTheme(lightColorScheme(primary = C.Red, background = C.Cream, surface = C.Cream)) { Root(app, resumed) } }
+        setContent { MaterialTheme(lightColorScheme(primary = C.Red, background = C.Cream, surface = C.Cream)) { Root(app, resumed, intent.getStringExtra("go")) } }
     }
 
     override fun onResume() {
@@ -89,8 +89,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Root(app: App, resumed: Boolean) {
-    var screen by remember { mutableStateOf<Screen>(if (app.store.timeUp) Screen.Sleep else Screen.Home) }
+fun Root(app: App, resumed: Boolean, test: String? = null) {
+    var screen by remember { mutableStateOf<Screen>(testScreen(app, test)) }
 
     // 時間到了就去睡覺；正在上的課會先上完
     fun go(to: Screen) { screen = if (app.store.timeUp && to != Screen.Parent) Screen.Sleep else to }
@@ -101,7 +101,7 @@ fun Root(app: App, resumed: Boolean) {
         while (resumed && screen != Screen.Sleep && screen != Screen.Parent) { delay(5000); app.store.tick(5000) }
     }
     // 休息超過一小時回來，柴柴自己醒來
-    LaunchedEffect(resumed) { if (resumed && screen == Screen.Sleep && !app.store.timeUp) screen = Screen.Home }
+    LaunchedEffect(resumed) { if (test == null && resumed && screen == Screen.Sleep && !app.store.timeUp) screen = Screen.Home }
     BackHandler(screen != Screen.Home) {
         when (val s = screen) {
             is Screen.Lesson -> go(s.back)
@@ -127,7 +127,7 @@ fun Root(app: App, resumed: Boolean) {
             Screen.Parent -> ParentScreen(app) { go(Screen.Home) }
             Screen.Sleep -> SleepScreen(app) { app.store.wake(); screen = Screen.Home }
             is Screen.Lesson -> LessonScreen(app, s.steps, { go(s.back) }) { screen = Screen.Finish(s) }
-            is Screen.Finish -> FinishScreen(app, stickers(s.from.steps), { go(s.from.back) }) { lesson(s.from.back, s.from.again) }
+            is Screen.Finish -> FinishScreen(app, stickers(s.from.steps).ifEmpty { listOf(Bank.of('ㄅ'), Bank.of('ㄇ')) }, { go(s.from.back) }) { lesson(s.from.back, s.from.again) }
         }
     }
 }
@@ -135,3 +135,17 @@ fun Root(app: App, resumed: Boolean) {
 /** 這一課學的注音；沒有新的就列出複習過的 */
 private fun stickers(steps: List<Step>): List<Zy> =
     steps.filterIsInstance<Step.Meet>().map { it.z }.ifEmpty { steps.filterIsInstance<Step.Find>().map { it.z }.distinct() }
+
+private fun testScreen(app: App, t: String?): Screen {
+    if (t != null) Bank.order.take(9).forEach { app.store.markLearned(it) }
+    val b = Bank.of('ㄅ'); val m = Bank.of('ㄇ'); val a = Bank.of('ㄚ'); val h = Bank.of('ㄏ')
+    fun l(vararg s: Step) = Screen.Lesson(s.toList(), { s.toList() }, Screen.Home)
+    return when (t) {
+        "all" -> Screen.All; "book" -> Screen.Book; "parent" -> Screen.Parent; "sleep" -> Screen.Sleep
+        "meet" -> l(Step.Meet(m), Step.Paint(m), Step.Feed); "paint" -> l(Step.Paint(b), Step.Feed)
+        "find2" -> l(Step.Find(m, listOf(a, m)), Step.Feed); "find3" -> l(Step.Find(h, listOf(a, m, h)), Step.Feed)
+        "feed" -> l(Step.Feed, Step.Feed).let { Screen.Lesson(listOf(Step.Feed), { emptyList() }, Screen.Home) }
+        "game6" -> Screen.Finish(Screen.Lesson(Bank.all.take(6).map { Step.Meet(it) }, { emptyList() }, Screen.Home))
+        else -> Screen.Home
+    }
+}
