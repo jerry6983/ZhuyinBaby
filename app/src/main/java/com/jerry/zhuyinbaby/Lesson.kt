@@ -10,9 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -64,30 +66,33 @@ fun LessonScreen(app: App, steps: List<Step>, onHome: () -> Unit, onDone: () -> 
     var i by remember(steps) { mutableIntStateOf(0) }
     val next: () -> Unit = { if (i < steps.lastIndex) i += 1 else onDone() }
     DisposableEffect(steps) { onDispose { app.sound.hush() } }
-    Column(Modifier.fillMaxSize().background(C.Paper).safe()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // 每一步自己畫整個場景，上方的按鈕和進度疊在最上層
+    Box(Modifier.fillMaxSize()) {
+        key(steps, i) {
+            when (val s = steps[i]) {
+                is Step.Meet -> Meet(app, s.z, next)
+                is Step.Paint -> PaintStep(app, s.z, next)
+                is Step.Find -> Find(app, s, next)
+                Step.Feed -> Feed(app, next)
+            }
+        }
+        Row(Modifier.fillMaxWidth().safe().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(R.drawable.ic_home, "回首頁") { app.sound.pop(); onHome() }
             Steps(i, steps.size, Modifier.weight(1f).padding(start = 16.dp))
         }
-        key(steps, i) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (val s = steps[i]) {
-                    is Step.Meet -> Meet(app, s.z, next)
-                    is Step.Paint -> PaintStep(app, s.z, next)
-                    is Step.Find -> Find(app, s, next)
-                    Step.Feed -> Feed(app, next)
-                }
-            }
-        }
     }
 }
+
+/** 上方按鈕列佔的高度 */
+private val TOP = 92.dp
 
 /** 進度：走一步亮一顆 */
 @Composable
 private fun Steps(now: Int, total: Int, modifier: Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(total) { k ->
-            Box(Modifier.weight(1f).height(14.dp).clip(CircleShape).background(if (k < now) C.Mint else if (k == now) C.Gold else C.Groove))
+            val c = if (k < now) C.Red else if (k == now) C.Gold else C.Groove
+            Box(Modifier.weight(1f).height(16.dp).clip(CircleShape).background(lerp(c, Color(0xFF4A3410), 0.22f)).padding(bottom = 3.dp).clip(CircleShape).background(c))
         }
     }
 }
@@ -114,35 +119,42 @@ private fun Meet(app: App, z: Zy, next: () -> Unit) {
         if (taps >= need) app.sound.say(z.solo, "~500", "yourturn", "~150", z.solo, "~2600") { next() } else app.sound.say(z.solo)
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+    Scene {
         val wide = maxWidth > maxHeight
-        val card = if (wide) min(maxWidth * 0.44f, maxHeight - 90.dp) else min(maxWidth * 0.86f, (maxHeight - 110.dp) / 2)
+        val dot = if (wide) 58.dp else 70.dp
+        // 牌子的寬度；圖片坐在牌子上緣
+        val card = if (wide) min(maxWidth * 0.40f, maxHeight - TOP - dot - 40.dp) else min(maxWidth * 0.68f, (maxHeight - TOP - dot - 70.dp) * 0.53f).coerceAtMost(420.dp)
         val picture = @Composable {
             PopIn {
-                Tile(z.word, Color.White, Modifier.size(card), RoundedCornerShape(card * 0.14f), onClick = { if (!yourTurn) { app.sound.pop(); app.sound.say(z.phrase) } }) {
-                    Picture(z, card * 0.76f)
+                Tile(z.word, Color.Transparent, Modifier.size(card * 0.84f), RoundedCornerShape(24.dp), 0.dp, onClick = { if (!yourTurn) { app.sound.pop(); app.sound.say(z.phrase) } }) {
+                    Picture(z, card * 0.80f)
                 }
             }
         }
         val symbol = @Composable {
             PopIn(900) {
-                val k = pulse(!yourTurn) * (1f + hop.value * 0.14f)
+                val k = pulse(!yourTurn, 0.05f) * (1f + hop.value * 0.12f)
                 Tile(
-                    z.s, C.of(z),
-                    Modifier.size(card).graphicsLayer { scaleX = k * 0.94f; scaleY = k * 0.94f; rotationZ = hop.value * -7f },
-                    RoundedCornerShape(card * 0.14f), onClick = ::tapSymbol,
+                    z.s, null,
+                    Modifier.size(card, card * 0.93f).graphicsLayer { scaleX = k * 0.96f; scaleY = k * 0.96f; rotationZ = hop.value * -7f },
+                    RoundedCornerShape(card * 0.16f), 12.dp, onClick = ::tapSymbol,
                 ) {
+                    Box(Modifier.fillMaxSize().padding(card * 0.045f).border(2.dp, C.PlaqueLine, RoundedCornerShape(card * 0.12f)))
                     if (yourTurn) Ripples(card)
-                    Glyph(z.s, card * 0.72f, Color.White)
+                    Glyph(z.s, card * 0.74f)
                 }
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { picture(); symbol() } else { picture(); symbol() }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxSize().safe().padding(top = TOP, bottom = if (wide) 16.dp else 34.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) { picture(); symbol() }
+            else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { picture(); symbol() }
+            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 repeat(need) { k ->
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        if (k < taps) PopIn { Icon(R.drawable.ic_star, 46.dp) } else Box(Modifier.size(24.dp).background(C.Groove, CircleShape))
+                    Box(Modifier.size(dot).background(C.PlaqueEdge, CircleShape).padding(bottom = 5.dp).background(C.Plaque, CircleShape).border(3.dp, C.White, CircleShape), contentAlignment = Alignment.Center) {
+                        if (k < taps) PopIn { Icon(R.drawable.ic_star, dot * 0.66f) } else Box(Modifier.size(dot * 0.26f).background(Color(0xFFD2C6A7), CircleShape))
                     }
                 }
             }
@@ -158,7 +170,7 @@ private fun Ripples(size: Dp) {
     Canvas(Modifier.size(size)) {
         for (k in 0..1) {
             val v = (t.value + k * 0.5f) % 1f
-            drawCircle(Color.White.copy(alpha = 0.38f * (1 - v)), size.toPx() * (0.25f + 0.4f * v), style = Stroke(8.dp.toPx()))
+            drawCircle(C.Gold.copy(alpha = 0.7f * (1 - v)), size.toPx() * (0.25f + 0.4f * v), style = Stroke(8.dp.toPx()))
         }
     }
 }
@@ -204,8 +216,18 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
     var done by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { app.sound.say("~250", z.solo) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-        val board = min(maxWidth, maxHeight).coerceAtMost(720.dp)
+    Scene {
+        val wide = maxWidth > maxHeight
+        val board = if (wide) min(maxHeight - 40.dp, maxWidth * 0.52f).coerceAtMost(720.dp) else min(maxWidth - 40.dp, maxHeight * 0.52f)
+        val tall = if (wide) board else min(board * 1.14f, maxHeight * 0.56f)
+        val foot = if (wide) (maxHeight - tall) / 2 else 40.dp
+        // 柴柴坐在畫板後面看
+        val dog = if (wide) min(maxWidth * 0.36f, maxHeight * 0.66f) else min(maxWidth * 0.80f, maxHeight - TOP - tall - foot + 18.dp)
+        Image(
+            painterResource(if (done) R.drawable.shiba_star else R.drawable.shiba_happy), null,
+            if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.05f).size(dog)
+            else Modifier.align(Alignment.BottomCenter).padding(bottom = foot + tall - dog * 0.06f).size(dog),
+        )
         val px = with(LocalDensity.current) { board.toPx() }
         val shape = remember(px) { InkShape(ctx, z.s, px) }
         val brush = px * 0.19f
@@ -249,9 +271,20 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
         }
         val beat = pulse(amount = 0.5f)
 
-        Box(Modifier.size(board).clip(RoundedCornerShape(board * 0.09f)).background(Color.White)) {
+        val round = RoundedCornerShape(board * 0.1f)
+        Box(
+            (if (wide) Modifier.align(Alignment.CenterEnd).padding(end = maxWidth * 0.05f) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot))
+                .size(board, tall).clip(round).background(C.PlaqueEdge).padding(bottom = 10.dp).clip(round).background(C.PaperTile).border(5.dp, C.White, round),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize().padding(16.dp)) {
+                drawRoundRect(
+                    Color(0xFFD8CBA9), cornerRadius = androidx.compose.ui.geometry.CornerRadius(board.toPx() * 0.075f),
+                    style = Stroke(3.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 7.dp.toPx()))),
+                )
+            }
             Canvas(
-                Modifier.fillMaxSize().graphicsLayer { scaleX = flash.value; scaleY = flash.value }
+                Modifier.requiredSize(board).graphicsLayer { scaleX = flash.value; scaleY = flash.value }
                     .pointerInput(px) {
                         awaitPointerEventScope {
                             while (true) {
@@ -263,12 +296,13 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
                         }
                     },
             ) {
-                drawPath(shape.path, C.Groove)
+                drawPath(shape.path, C.Unpainted)
                 if (done) drawPath(shape.path, rainbow)
                 else if (tick > 0) clipPath(shape.path) { drawPath(ink, rainbow, style = Stroke(brush, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
                 hint?.let {
-                    drawCircle(C.Red.copy(alpha = 0.25f), px * 0.045f * beat, it)
-                    drawCircle(C.Red, px * 0.022f, it)
+                    drawCircle(C.Red.copy(alpha = 0.25f), px * 0.052f * beat, it)
+                    drawCircle(Color.White, px * 0.036f, it)
+                    drawCircle(C.Red, px * 0.026f, it)
                 }
             }
             if (done) Confetti(Modifier.fillMaxSize())
@@ -303,37 +337,38 @@ private fun Find(app: App, step: Step.Find, next: () -> Unit) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+    Scene {
         val wide = maxWidth > maxHeight
-        val gap = 18.dp
+        val gap = 16.dp
         val n = step.options.size
-        val cols = if (wide) n else 2
-        val rows = (n + cols - 1) / cols
-        val head = if (wide) maxHeight * 0.36f else min(maxHeight * 0.32f, maxWidth * 0.62f)
-        val tile = min((maxWidth - gap * (cols - 1)) / cols, (maxHeight - head - gap * rows) / rows).coerceAtMost(300.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(gap)) {
-            Row(Modifier.height(head), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (right) PopIn { Picture(z, head * 0.92f) }
-                else Image(painterResource(R.drawable.shiba_happy), null, Modifier.size(head * 0.92f))
-                val b = head * 0.55f
-                Tile("再聽一次", C.Gold, Modifier.size(b).graphicsLayer { alpha = if (right) 0f else 1f }, CircleShape, enabled = !right, onClick = { app.sound.pop(); app.sound.say(z.solo) }) {
-                    Icon(R.drawable.ic_voice, b * 0.6f)
-                }
-            }
-            step.options.chunked(cols).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { o ->
-                        val isAnswer = o == z
-                        val alpha by animateFloatAsState(if (o in wrong) 0.28f else if (right && !isAnswer) 0.18f else 1f, tween(300), label = "fade")
-                        val grow by animateFloatAsState(if (right && isAnswer) 1.08f else 1f, spring(dampingRatio = 0.4f), label = "grow")
-                        val wiggle = pulse(isAnswer && !right && wrong.isNotEmpty(), 0.09f)
-                        Tile(
-                            o.s, if (right && isAnswer) Color(0xFFCFE6C2) else Color.White,
-                            Modifier.size(tile).graphicsLayer { this.alpha = alpha; scaleX = grow * wiggle; scaleY = grow * wiggle },
-                            RoundedCornerShape(tile * 0.18f), enabled = !right && o !in wrong, onClick = { pick(o) },
-                        ) { Glyph(o.s, tile * 0.7f) }
-                    }
-                }
+        // 直拿：答案在下面、柴柴坐在答案後面；橫拿：柴柴在左邊
+        val area = if (wide) maxWidth * 0.60f else maxWidth - 36.dp
+        val tile = min((area - gap * (n - 1)) / n, if (wide) maxHeight * 0.56f else maxHeight * 0.27f).coerceAtMost(280.dp)
+        val tall = if (wide || n < 3) tile * 1.16f else tile * 1.34f
+        val foot = if (wide) (maxHeight - tall) * 0.42f else 32.dp
+        val dog = if (wide) min(maxWidth * 0.33f, maxHeight * 0.66f) else min(maxWidth * 0.77f, maxHeight - TOP - tall - foot)
+        val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.02f) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.06f)
+        Image(painterResource(if (right) R.drawable.shiba_star else R.drawable.shiba_happy), null, dogBox.size(dog))
+        // 喇叭在柴柴臉旁邊；答對後換成例詞的圖
+        val b = if (wide) dog * 0.36f else min(maxWidth * 0.26f, dog * 0.42f)
+        val side = if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.02f + dog * 0.84f, bottom = dog * 0.66f)
+        else Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = foot + tall + dog * 0.44f)
+        if (right) PopIn(0, side) { Picture(z, b * 1.45f) }
+        else Tile("再聽一次", null, side.size(b), RoundedCornerShape(b * 0.32f), 8.dp, onClick = { app.sound.pop(); app.sound.say(z.solo) }) { Icon(R.drawable.ic_voice, b * 0.64f) }
+        Row(
+            if (wide) Modifier.align(Alignment.BottomEnd).padding(end = maxWidth * 0.03f, bottom = foot) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            step.options.forEach { o ->
+                val isAnswer = o == z
+                val alpha by animateFloatAsState(if (o in wrong) 0.35f else if (right && !isAnswer) 0.25f else 1f, tween(300), label = "fade")
+                val grow by animateFloatAsState(if (right && isAnswer) 1.05f else 1f, spring(dampingRatio = 0.4f), label = "grow")
+                val wiggle = pulse(isAnswer && !right && wrong.isNotEmpty(), 0.07f)
+                Tile(
+                    o.s, if (right && isAnswer) C.Correct else null,
+                    Modifier.size(tile, tall).graphicsLayer { this.alpha = alpha; scaleX = grow * wiggle; scaleY = grow * wiggle },
+                    RoundedCornerShape(tile * 0.18f), 9.dp, enabled = !right && o !in wrong, onClick = { pick(o) },
+                ) { Glyph(o.s, tile * 0.82f) }
             }
         }
         if (right) Confetti(Modifier.fillMaxSize())
@@ -350,20 +385,22 @@ private fun Feed(app: App, next: () -> Unit) {
     val chew = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val dog = min(maxWidth * 0.8f, maxHeight * 0.62f)
+    Scene(horizon = 0.66f) {
+        val dog = min(maxWidth * 0.9f, maxHeight * 0.58f)
         val bone = min(maxWidth, maxHeight) * 0.3f
-        Hills(Modifier.fillMaxSize(), 0.72f)
         Image(
             painterResource(if (fed) R.drawable.shiba_star else R.drawable.shiba_happy), null,
-            Modifier.align(Alignment.BottomCenter).size(dog).graphicsLayer { translationY = -chew.value * 14.dp.toPx(); scaleY = 1f - chew.value * 0.03f },
+            Modifier.align(Alignment.BottomCenter).size(dog).graphicsLayer {
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                scaleY = 1f + chew.value * 0.03f; scaleX = 1f - chew.value * 0.015f
+            },
         )
         if (!eaten) {
             val k = pulse(!fed, 0.12f)
-            val from = maxHeight * 0.04f
+            val from = TOP + maxHeight * 0.03f
             val to = maxHeight - dog * 0.62f - bone / 2
             Tile(
-                "餵柴柴吃骨頭", Color.White,
+                "餵柴柴吃骨頭", null,
                 Modifier.align(Alignment.TopCenter).size(bone).graphicsLayer {
                     translationY = (from + (to - from) * fly.value).toPx()
                     val s = k * (1f - 0.6f * fly.value)
@@ -393,12 +430,15 @@ private fun Feed(app: App, next: () -> Unit) {
 fun FinishScreen(app: App, got: List<Zy>, onHome: () -> Unit, onMore: () -> Unit) {
     LaunchedEffect(Unit) { app.sound.say("~300", "done") }
     DisposableEffect(Unit) { onDispose { app.sound.hush() } }
-    BoxWithConstraints(Modifier.fillMaxSize().background(C.Paper).safe().padding(20.dp), contentAlignment = Alignment.Center) {
-        val short = min(maxWidth, maxHeight)
-        val cols = if (maxWidth > maxHeight) 6 else if (got.size <= 2) 2 else 3
+    Scene {
+        val wide = maxWidth > maxHeight
+        val cols = if (got.size <= 2) got.size.coerceAtLeast(1) else 3
         val rows = (got.size + cols - 1) / cols
-        val tile = min((maxWidth - 14.dp * (cols - 1)) / cols, maxHeight * 0.52f / rows).coerceAtMost(240.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(26.dp)) {
+        val pad = 20.dp
+        val area = if (wide) maxWidth * 0.52f else maxWidth - pad * 2
+        val btn = if (wide) min(maxHeight * 0.24f, 130.dp) else min(maxWidth * 0.28f, 150.dp)
+        val tile = min((area - 14.dp * (cols - 1)) / cols, if (wide) (maxHeight - btn - 80.dp) / rows - 14.dp else maxHeight * 0.36f / rows - 14.dp).coerceAtMost(220.dp)
+        val stickers = @Composable {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 got.chunked(cols).forEachIndexed { r, row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -406,11 +446,27 @@ fun FinishScreen(app: App, got: List<Zy>, onHome: () -> Unit, onMore: () -> Unit
                     }
                 }
             }
-            val b = (short * 0.27f).coerceAtMost(150.dp)
-            Row(Modifier.widthIn(max = 520.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                Tile("回首頁", Color.White, Modifier.size(b), CircleShape, onClick = { app.sound.pop(); onHome() }) { Icon(R.drawable.ic_home, b * 0.5f) }
-                Tile("再玩一次", C.Red, Modifier.size(b), CircleShape, onClick = { app.sound.pop(); onMore() }) { PlayMark(b * 0.42f) }
+        }
+        val buttons = @Composable {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Tile("回首頁", null, Modifier.size(btn), RoundedCornerShape(btn * 0.28f), 9.dp, onClick = { app.sound.pop(); onHome() }) { Icon(R.drawable.ic_home, btn * 0.58f) }
+                Tile("再玩一次", C.Red, Modifier.size(btn * 1.9f, btn), RoundedCornerShape(btn * 0.28f), 9.dp, onClick = { app.sound.pop(); onMore() }) { PlayMark(btn * 0.5f) }
             }
+        }
+        if (wide) {
+            val dog = min(maxWidth * 0.38f, maxHeight * 0.8f)
+            Image(painterResource(R.drawable.shiba_star), null, Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.03f).size(dog))
+            Column(
+                Modifier.align(Alignment.CenterEnd).padding(end = maxWidth * 0.04f).width(area),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) { stickers(); buttons() }
+        } else {
+            val foot = 36.dp
+            val top = 44.dp
+            val dog = min(maxWidth * 0.86f, maxHeight - top - (tile + 14.dp) * rows - btn - foot)
+            Image(painterResource(R.drawable.shiba_star), null, Modifier.align(Alignment.BottomCenter).padding(bottom = foot + btn - dog * 0.05f).size(dog))
+            Box(Modifier.align(Alignment.TopCenter).safe().padding(top = top)) { stickers() }
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot)) { buttons() }
         }
         Confetti(Modifier.fillMaxSize())
     }
@@ -422,7 +478,7 @@ fun PlayMark(size: Dp) {
     Canvas(Modifier.size(size)) {
         val s = size.toPx()
         val p = Path().apply { moveTo(s * 0.26f, s * 0.16f); lineTo(s * 0.86f, s * 0.5f); lineTo(s * 0.26f, s * 0.84f); close() }
-        drawPath(p, Color.White)
-        drawPath(p, Color.White, style = Stroke(s * 0.14f, join = StrokeJoin.Round))
+        drawPath(p, C.Cream)
+        drawPath(p, C.Cream, style = Stroke(s * 0.14f, join = StrokeJoin.Round))
     }
 }
