@@ -342,21 +342,26 @@ private fun Find(app: App, step: Step.Find, next: () -> Unit) {
         val gap = 16.dp
         val n = step.options.size
         // 直拿：答案在下面、柴柴坐在答案後面；橫拿：柴柴在左邊
-        val area = if (wide) maxWidth * 0.60f else maxWidth - 36.dp
+        val dogWide = min(maxWidth * 0.29f, maxHeight * 0.60f)
+        val bWide = dogWide * 0.40f
+        val edge = 22.dp
+        val area = if (wide) maxWidth - edge * 2 - dogWide * 0.86f - bWide - gap else maxWidth - 36.dp
         val tile = min((area - gap * (n - 1)) / n, if (wide) maxHeight * 0.56f else maxHeight * 0.27f).coerceAtMost(280.dp)
         val tall = if (wide || n < 3) tile * 1.16f else tile * 1.34f
         val foot = if (wide) (maxHeight - tall) * 0.42f else 32.dp
-        val dog = if (wide) min(maxWidth * 0.33f, maxHeight * 0.66f) else min(maxWidth * 0.77f, maxHeight - TOP - tall - foot)
-        val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.02f) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.06f)
+        val dog = if (wide) dogWide else min(maxWidth * 0.77f, maxHeight - TOP - tall - foot)
+        val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.06f)
         Image(painterResource(if (right) R.drawable.shiba_star else R.drawable.shiba_happy), null, dogBox.size(dog))
         // 喇叭在柴柴臉旁邊；答對後換成例詞的圖
-        val b = if (wide) dog * 0.36f else min(maxWidth * 0.26f, dog * 0.42f)
-        val side = if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.02f + dog * 0.84f, bottom = dog * 0.66f)
+        val b = if (wide) bWide else min(maxWidth * 0.26f, dog * 0.42f)
+        val side = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge + dog * 0.86f, bottom = dog * 0.55f)
         else Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = foot + tall + dog * 0.44f)
-        if (right) PopIn(0, side) { Picture(z, b * 1.45f) }
+        val prize = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge + dog * 0.55f, bottom = dog * 0.96f)
+        else Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = foot + tall + dog * 0.78f)
+        if (right) PopIn(0, prize) { Picture(z, b * 1.45f) }
         else Tile("再聽一次", null, side.size(b), RoundedCornerShape(b * 0.32f), 8.dp, onClick = { app.sound.pop(); app.sound.say(z.solo) }) { Icon(R.drawable.ic_voice, b * 0.64f) }
         Row(
-            if (wide) Modifier.align(Alignment.BottomEnd).padding(end = maxWidth * 0.03f, bottom = foot) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot),
+            if (wide) Modifier.align(Alignment.BottomEnd).padding(end = edge, bottom = foot) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             step.options.forEach { o ->
@@ -386,8 +391,8 @@ private fun Feed(app: App, next: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Scene(horizon = 0.66f) {
-        val dog = min(maxWidth * 0.9f, maxHeight * 0.58f)
-        val bone = min(maxWidth, maxHeight) * 0.3f
+        val bone = min(maxWidth * 0.3f, maxHeight * 0.24f)
+        val dog = min(maxWidth * 0.9f, maxHeight - TOP - bone - 24.dp).coerceAtMost(maxHeight * 0.58f)
         Image(
             painterResource(if (fed) R.drawable.shiba_star else R.drawable.shiba_happy), null,
             Modifier.align(Alignment.BottomCenter).size(dog).graphicsLayer {
@@ -397,7 +402,7 @@ private fun Feed(app: App, next: () -> Unit) {
         )
         if (!eaten) {
             val k = pulse(!fed, 0.12f)
-            val from = TOP + maxHeight * 0.03f
+            val from = TOP + 4.dp
             val to = maxHeight - dog * 0.62f - bone / 2
             Tile(
                 "餵柴柴吃骨頭", null,
