@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -86,6 +89,10 @@ fun LessonScreen(app: App, steps: List<Step>, onHome: () -> Unit, onDone: () -> 
 /** 上方按鈕列佔的高度 */
 private val TOP = 92.dp
 
+/** 再加上瀏海或鏡頭孔 */
+@Composable
+private fun topSpace(): Dp = TOP + WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+
 /** 進度：走一步亮一顆 */
 @Composable
 private fun Steps(now: Int, total: Int, modifier: Modifier) {
@@ -123,7 +130,7 @@ private fun Meet(app: App, z: Zy, next: () -> Unit) {
         val wide = maxWidth > maxHeight
         val dot = if (wide) 58.dp else 70.dp
         // 牌子的寬度；圖片坐在牌子上緣
-        val card = if (wide) min(maxWidth * 0.40f, maxHeight - TOP - dot - 40.dp) else min(maxWidth * 0.68f, (maxHeight - TOP - dot - 70.dp) * 0.53f).coerceAtMost(420.dp)
+        val card = if (wide) min(maxWidth * 0.40f, maxHeight - TOP - dot - 40.dp) else min(maxWidth * 0.68f, (maxHeight - topSpace() - dot - 70.dp) * 0.53f).coerceAtMost(420.dp)
         val picture = @Composable {
             PopIn {
                 Tile(z.word, Color.Transparent, Modifier.size(card * 0.84f), RoundedCornerShape(24.dp), 0.dp, onClick = { if (!yourTurn) { app.sound.pop(); app.sound.say(z.phrase) } }) {
@@ -212,6 +219,7 @@ private class InkShape(ctx: android.content.Context, s: String, px: Float) {
 
 @Composable
 private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
+    val top = topSpace()
     val ctx = LocalContext.current
     var done by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { app.sound.say("~250", z.solo) }
@@ -222,7 +230,7 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
         val tall = if (wide) board else min(board * 1.14f, maxHeight * 0.56f)
         val foot = if (wide) (maxHeight - tall) / 2 else 40.dp
         // 柴柴坐在畫板後面看
-        val dog = if (wide) min(maxWidth * 0.36f, maxHeight * 0.66f) else min(maxWidth * 0.80f, maxHeight - TOP - tall - foot + 18.dp)
+        val dog = if (wide) min(maxWidth * 0.36f, maxHeight * 0.66f) else min(maxWidth * 0.80f, maxHeight - top - tall - foot + 18.dp)
         Image(
             painterResource(if (done) R.drawable.shiba_star else R.drawable.shiba_happy), null,
             if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.05f).size(dog)
@@ -314,6 +322,7 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
 
 @Composable
 private fun Find(app: App, step: Step.Find, next: () -> Unit) {
+    val top = topSpace()
     val z = step.z
     var wrong by remember { mutableStateOf(setOf<Zy>()) }
     var right by remember { mutableStateOf(false) }
@@ -349,7 +358,7 @@ private fun Find(app: App, step: Step.Find, next: () -> Unit) {
         val tile = min((area - gap * (n - 1)) / n, if (wide) maxHeight * 0.56f else maxHeight * 0.27f).coerceAtMost(280.dp)
         val tall = if (wide || n < 3) tile * 1.16f else tile * 1.34f
         val foot = if (wide) (maxHeight - tall) * 0.42f else 32.dp
-        val dog = if (wide) dogWide else min(maxWidth * 0.77f, maxHeight - TOP - tall - foot)
+        val dog = if (wide) dogWide else min(maxWidth * 0.77f, maxHeight - top - tall - foot)
         val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.06f)
         Image(painterResource(if (right) R.drawable.shiba_star else R.drawable.shiba_happy), null, dogBox.size(dog))
         // 喇叭在柴柴臉旁邊；答對後換成例詞的圖
@@ -384,6 +393,7 @@ private fun Find(app: App, step: Step.Find, next: () -> Unit) {
 
 @Composable
 private fun Feed(app: App, next: () -> Unit) {
+    val top = topSpace()
     val fly = remember { Animatable(0f) }
     var fed by remember { mutableStateOf(false) }
     var eaten by remember { mutableStateOf(false) }
@@ -392,7 +402,7 @@ private fun Feed(app: App, next: () -> Unit) {
 
     Scene(horizon = 0.66f) {
         val bone = min(maxWidth * 0.3f, maxHeight * 0.24f)
-        val dog = min(maxWidth * 0.9f, maxHeight - TOP - bone - 24.dp).coerceAtMost(maxHeight * 0.58f)
+        val dog = min(maxWidth * 0.9f, maxHeight - top - bone - 24.dp).coerceAtMost(maxHeight * 0.58f)
         Image(
             painterResource(if (fed) R.drawable.shiba_star else R.drawable.shiba_happy), null,
             Modifier.align(Alignment.BottomCenter).size(dog).graphicsLayer {
@@ -402,7 +412,7 @@ private fun Feed(app: App, next: () -> Unit) {
         )
         if (!eaten) {
             val k = pulse(!fed, 0.12f)
-            val from = TOP + 4.dp
+            val from = top + 6.dp
             val to = maxHeight - dog * 0.62f - bone / 2
             Tile(
                 "餵柴柴吃骨頭", null,
