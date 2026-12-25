@@ -1,4 +1,4 @@
-# 柴柴ㄅㄆㄇ
+# 幼兒注音
 
 給三歲左右小朋友認識 37 個注音的原生 Android App（Kotlin + Jetpack Compose）。不連網、沒有廣告、不收集資料。
 

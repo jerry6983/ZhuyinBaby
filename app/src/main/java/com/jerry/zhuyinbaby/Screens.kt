@@ -110,7 +110,7 @@ fun HomeScreen(app: App, onDaily: () -> Unit, onGame: () -> Unit, onAll: () -> U
         }
         val title = if (min(maxWidth, maxHeight) > 560.dp) 56.dp else 36.dp
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().safe().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Glyph("柴柴ㄅㄆㄇ", title)
+            Glyph("幼兒注音", title)
             Spacer(Modifier.weight(1f))
             HoldButton(R.drawable.ic_gear, "家長設定", onHeld = onParent)
         }
