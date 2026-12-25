@@ -88,7 +88,7 @@ fun HomeScreen(app: App, onDaily: () -> Unit, onGame: () -> Unit, onAll: () -> U
         behind = {
             // 橫拿：柴柴坐在前面那座山丘後面
             if (maxWidth > maxHeight) {
-                val dog = min(maxWidth * 0.44f, maxHeight * 0.68f)
+                val dog = min(maxWidth * 0.42f, maxHeight * 0.60f)
                 Dog(app, dog, Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.05f, bottom = maxHeight * (1f - 0.588f - HILL_GAP) - maxHeight * 0.075f))
             }
         },
@@ -224,7 +224,7 @@ fun SleepScreen(app: App, onWake: () -> Unit) {
                     },
                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFB4BDE0), androidx.compose.ui.graphics.BlendMode.Modulate),
                 )
-                Row(Modifier.padding(start = s * 0.95f, bottom = s * 0.72f), verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.padding(start = s * 0.74f, bottom = s * 0.86f), verticalAlignment = Alignment.Bottom) {
                     listOf(0.10f, 0.14f, 0.19f).forEachIndexed { i, k ->
                         Glyph("Z", s * k, Color(0xFFE4EAFF).copy(alpha = 0.45f + 0.5f * ((b + i * 0.3f) % 1f)), Modifier.padding(bottom = s * 0.07f * i))
                     }

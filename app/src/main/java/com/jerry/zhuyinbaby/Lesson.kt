@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
@@ -226,15 +227,15 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
 
     Scene {
         val wide = maxWidth > maxHeight
-        val board = if (wide) min(maxHeight - 40.dp, maxWidth * 0.52f).coerceAtMost(720.dp) else min(maxWidth - 40.dp, maxHeight * 0.52f)
+        val board = if (wide) min(maxHeight - top - 14.dp, maxWidth * 0.52f).coerceAtMost(720.dp) else min(maxWidth - 40.dp, maxHeight * 0.52f)
         val tall = if (wide) board else min(board * 1.14f, maxHeight * 0.56f)
-        val foot = if (wide) (maxHeight - tall) / 2 else 40.dp
+        val foot = if (wide) (maxHeight - top + 6.dp - tall) / 2 else 40.dp
         // 柴柴坐在畫板後面看
         val dog = if (wide) min(maxWidth * 0.36f, maxHeight * 0.66f) else min(maxWidth * 0.80f, maxHeight - top - tall - foot + 18.dp)
         Image(
             painterResource(if (done) R.drawable.shiba_star else R.drawable.shiba_happy), null,
             if (wide) Modifier.align(Alignment.BottomStart).padding(start = maxWidth * 0.05f).size(dog)
-            else Modifier.align(Alignment.BottomCenter).padding(bottom = foot + tall - dog * 0.06f).size(dog),
+            else Modifier.align(Alignment.BottomCenter).padding(bottom = foot + tall - dog * 0.085f).size(dog),
         )
         val px = with(LocalDensity.current) { board.toPx() }
         val shape = remember(px) { InkShape(ctx, z.s, px) }
@@ -281,7 +282,7 @@ private fun PaintStep(app: App, z: Zy, next: () -> Unit) {
 
         val round = RoundedCornerShape(board * 0.1f)
         Box(
-            (if (wide) Modifier.align(Alignment.CenterEnd).padding(end = maxWidth * 0.05f) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot))
+            (if (wide) Modifier.align(Alignment.BottomEnd).padding(end = maxWidth * 0.05f, bottom = foot) else Modifier.align(Alignment.BottomCenter).padding(bottom = foot))
                 .size(board, tall).clip(round).background(C.PlaqueEdge).padding(bottom = 10.dp).clip(round).background(C.PaperTile).border(5.dp, C.White, round),
             contentAlignment = Alignment.Center,
         ) {
@@ -359,7 +360,7 @@ private fun Find(app: App, step: Step.Find, next: () -> Unit) {
         val tall = if (wide || n < 3) tile * 1.16f else tile * 1.34f
         val foot = if (wide) (maxHeight - tall) * 0.42f else 32.dp
         val dog = if (wide) dogWide else min(maxWidth * 0.77f, maxHeight - top - tall - foot)
-        val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.06f)
+        val dogBox = if (wide) Modifier.align(Alignment.BottomStart).padding(start = edge) else Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = foot + tall - dog * 0.085f)
         Image(painterResource(if (right) R.drawable.shiba_star else R.drawable.shiba_happy), null, dogBox.size(dog))
         // 喇叭在柴柴臉旁邊；答對後換成例詞的圖
         val b = if (wide) bWide else min(maxWidth * 0.26f, dog * 0.42f)
@@ -405,7 +406,7 @@ private fun Feed(app: App, next: () -> Unit) {
         val dog = min(maxWidth * 0.9f, maxHeight - top - bone - 24.dp).coerceAtMost(maxHeight * 0.58f)
         Image(
             painterResource(if (fed) R.drawable.shiba_star else R.drawable.shiba_happy), null,
-            Modifier.align(Alignment.BottomCenter).size(dog).graphicsLayer {
+            Modifier.align(Alignment.BottomCenter).offset(y = dog * (if (fed) 0.075f else 0.03f)).size(dog).graphicsLayer {
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                 scaleY = 1f + chew.value * 0.03f; scaleX = 1f - chew.value * 0.015f
             },
@@ -479,7 +480,7 @@ fun FinishScreen(app: App, got: List<Zy>, onHome: () -> Unit, onMore: () -> Unit
             val foot = 36.dp
             val top = 44.dp
             val dog = min(maxWidth * 0.86f, maxHeight - top - (tile + 14.dp) * rows - btn - foot)
-            Image(painterResource(R.drawable.shiba_star), null, Modifier.align(Alignment.BottomCenter).padding(bottom = foot + btn - dog * 0.05f).size(dog))
+            Image(painterResource(R.drawable.shiba_star), null, Modifier.align(Alignment.BottomCenter).padding(bottom = foot + btn - dog * 0.085f).size(dog))
             Box(Modifier.align(Alignment.TopCenter).safe().padding(top = top)) { stickers() }
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = foot)) { buttons() }
         }
