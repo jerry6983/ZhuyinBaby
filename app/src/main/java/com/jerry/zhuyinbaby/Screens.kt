@@ -278,8 +278,12 @@ fun ParentScreen(app: App, onHome: () -> Unit) {
                     }
                 }
             }
+            Section("隱私權政策") {
+                Note("• 這個 App 不連網路、沒有廣告、不用登入，也不會蒐集或傳送任何個人資料。")
+                Note("• 不使用麥克風、相機和位置。")
+                Note("• 學習進度和設定只存在這台裝置，按「清除紀錄」或移除 App 就會刪除進度。")
+            }
             Section("關於") {
-                Note("不用網路、沒有廣告、不收集任何資料，紀錄只存在這台裝置。")
                 Note("圖片：Microsoft Fluent Emoji（MIT 授權）。字型：justfont Open 粉圓（SIL OFL 授權）。")
             }
             Spacer(Modifier.height(12.dp))
