@@ -12,8 +12,8 @@ android {
         applicationId = "com.jerry.zhuyinbaby"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     // 固定的測試簽章：雲端和電腦編出來的 APK 簽章一樣，可以直接覆蓋安裝、保留進度

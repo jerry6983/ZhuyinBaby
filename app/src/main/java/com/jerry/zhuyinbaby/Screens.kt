@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtMost
@@ -117,20 +120,16 @@ fun HomeScreen(app: App, onDaily: () -> Unit, onGame: () -> Unit, onAll: () -> U
     }
 }
 
-/** 點柴柴會隨機說一個注音 */
+/** 點柴柴會揮手，再隨機說一個注音 */
 @Composable
 private fun Dog(app: App, size: Dp, modifier: Modifier) {
-    val t = rememberInfiniteTransition(label = "dog")
-    val b by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
+    var waves by remember { mutableIntStateOf(0) }
+    var wave by remember { mutableStateOf(false) }
+    LaunchedEffect(waves) { if (waves > 0) { wave = true; kotlinx.coroutines.delay(2200); wave = false } }
     Tile(
         "柴柴", Color.Transparent, modifier.size(size), RoundedCornerShape(0.dp), 0.dp,
-        onClick = { app.sound.pop(); val z = Bank.order.random(); app.sound.say(z.solo, "~250", z.phrase) },
-    ) {
-        Image(
-            painterResource(R.drawable.shiba_boss), null,
-            Modifier.size(size).graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f); scaleY = 0.985f + 0.015f * b },
-        )
-    }
+        onClick = { waves++; app.sound.pop(); val z = Bank.order.random(); app.sound.say(z.solo, "~250", z.phrase) },
+    ) { ChaiDog(if (wave) Chai.Five else Chai.Idle, size) }
 }
 
 /** 上圖下字的小按鈕，art 收到的是圖示大小 */
@@ -216,14 +215,10 @@ fun SleepScreen(app: App, onWake: () -> Unit) {
                 stars.forEach { (x, y, r) -> drawCircle(Color(0xFFFFF3C4).copy(alpha = 0.35f + 0.5f * ((x * 7 + b) % 1f)), r.dp.toPx(), Offset(x * size.width, y * size.height)) }
             }
             Box(Modifier.fillMaxSize().padding(bottom = maxHeight * (1f - 0.588f - HILL_GAP) - maxHeight * 0.06f), contentAlignment = Alignment.BottomCenter) {
-                Image(
-                    painterResource(R.drawable.shiba_happy), "柴柴睡著了",
-                    Modifier.size(s).graphicsLayer {
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                        scaleY = 0.97f + 0.03f * b
-                    },
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFB4BDE0), androidx.compose.ui.graphics.BlendMode.Modulate),
-                )
+                ChaiDog(
+                    Chai.Sleep, s, Modifier.semantics { contentDescription = "柴柴睡著了" },
+                    tint = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFB4BDE0), androidx.compose.ui.graphics.BlendMode.Modulate),
+                ) { -0.03f + 0.03f * b }
                 Row(Modifier.padding(start = s * 0.74f, bottom = s * 0.86f), verticalAlignment = Alignment.Bottom) {
                     listOf(0.10f, 0.14f, 0.19f).forEachIndexed { i, k ->
                         Glyph("Z", s * k, Color(0xFFE4EAFF).copy(alpha = 0.45f + 0.5f * ((b + i * 0.3f) % 1f)), Modifier.padding(bottom = s * 0.07f * i))
