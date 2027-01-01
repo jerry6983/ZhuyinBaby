@@ -1,0 +1,2 @@
+01-01 08:31:19.051   545  1247 W WindowManager: Failed to report 'resized' to Window{515db59 u0 com.jerry.zhuyinbaby/com.jerry.zhuyinbaby.MainActivity} due to android.os.DeadObjectException
+01-01 08:31:19.096   545  1247 W WindowManager: Failed to report 'resized' to Window{515db59 u0 com.jerry.zhuyinbaby/com.jerry.zhuyinbaby.MainActivity} due to android.os.DeadObjectException
