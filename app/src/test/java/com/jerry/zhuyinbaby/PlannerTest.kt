@@ -60,4 +60,10 @@ class PlannerTest {
         val weak = Bank.of('ㄏ')
         assertEquals(weak, Planner.review({ if (it == weak) 1 else 4 }, never, 1, Random(1)).single())
     }
+
+    @Test fun 尾巴來回播放不會超出影格() {
+        val got = (0L..17L).map { pingPong(it, 9) }
+        org.junit.Assert.assertEquals(listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1), got)
+        org.junit.Assert.assertEquals(0, pingPong(5, 1))
+    }
 }

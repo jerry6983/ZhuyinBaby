@@ -65,15 +65,17 @@ fun ChaiDog(pose: Chai, size: Dp, modifier: Modifier = Modifier, tint: ColorFilt
     }
     LaunchedEffect(shown, ready) {
         if (!ready) return@LaunchedEffect
-        if (shown.ms == 0) { img = frame(res, shown.ids[0]); return@LaunchedEffect }
-        val n = shown.ids.size
+        // 先記住這次的動作：換動作時舊的迴圈還會再跑一格，不能讀到新動作
+        val act = shown
+        if (act.ms == 0) { img = frame(res, act.ids[0]); return@LaunchedEffect }
+        val n = act.ids.size
         val start = withFrameMillis { it }
         while (true) withFrameMillis { now ->
             val t = now - start
-            val k = pingPong(t / shown.ms + n / 2, n)
+            val k = pingPong(t / act.ms + n / 2, n)
             // 每 3.4 秒眨一次眼
-            val closed = shown == Chai.Idle && (t + 1200) % 3400 < 150
-            img = frame(res, (if (closed) Chai.Blink else shown).ids[k])
+            val closed = act == Chai.Idle && (t + 1200) % 3400 < 150
+            img = frame(res, (if (closed) Chai.Blink else act).ids[k])
         }
     }
     Canvas(modifier.size(size)) {
